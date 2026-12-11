@@ -28,3 +28,12 @@ export function formatDay(d: Date): string {
 export function formatTime(ms: number): string {
   return `${(ms / 1000).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
 }
+
+/** Tydzień od poniedziałku (ms UTC) → "1.12" i opis "tydzień od 1.12.2026". */
+export function formatWeek(weekStartMs: number): { short: string; long: string } {
+  const d = new Date(weekStartMs);
+  return {
+    short: d.toLocaleDateString("pl-PL", { day: "numeric", month: "numeric", timeZone: "UTC" }),
+    long: `tydzień od ${d.toLocaleDateString("pl-PL", { timeZone: "UTC" })}`,
+  };
+}

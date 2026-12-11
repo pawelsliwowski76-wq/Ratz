@@ -3,12 +3,15 @@ import { notFound } from "next/navigation";
 import { Plus, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { formatDay, formatDistance, formatTime } from "@/lib/format";
+import { formatDay, formatDistance, formatTime, formatWeek } from "@/lib/format";
+import { cleanSessions, computeTrend, movingAverage, weeklyAccuracy } from "@/lib/trends";
+import { TrendBadge } from "@/components/trend-badge";
+import { AccuracyChart } from "@/components/accuracy-chart";
 import { HOLSTER_LABELS, HOLSTERS, PLATFORM_LABELS, defaultStart, isReadyPosition, parsePlatforms } from "@/lib/labels";
 import { getLeaderboard } from "@/lib/stats";
 import type { Holster, Platform } from "@/generated/prisma/enums";
 import { StartNav } from "./start-nav";
-import { ProgressChart, type ProgressPoint } from "./progress-chart";
+import { ProgressChart, type ProgressPoint, type TrendPoint } from "./progress-chart";
 
 export default async function DrillPage({ params, searchParams }: PageProps<"/drille/[slug]">) {
   const me = await requireUser();
@@ -57,6 +60,18 @@ export default async function DrillPage({ params, searchParams }: PageProps<"/dr
     };
   });
 
+  const sessions = cleanSessions(mine);
+  const trend = computeTrend(sessions);
+  const trendLine: TrendPoint[] = movingAverage(sessions).map((m) => ({
+    x: m.day,
+    seconds: m.avgMs / 1000,
+    day: formatDay(new Date(m.day)),
+  }));
+  const weeks = weeklyAccuracy(mine).map((w) => {
+    const f = formatWeek(w.weekStart);
+    return { x: f.short, label: f.long, pct: w.pct, clean: w.clean, runs: w.runs };
+  });
+
   const pill = (active: boolean) =>
     `flex min-h-11 items-center rounded-lg border px-3 text-base ${active ? "border-accent bg-accent text-accent-fg" : "border-line bg-surface-2"}`;
 
@@ -98,7 +113,13 @@ export default async function DrillPage({ params, searchParams }: PageProps<"/dr
               <span className="text-xl font-bold">{pb != null ? formatTime(pb) : "—"}</span>
               <span className="text-muted"> · czystych {cleanMine.length} z {mine.length}</span>
             </p>
-            <div className="mt-3"><ProgressChart points={points} bestSeconds={pb != null ? pb / 1000 : null} /></div>
+            <div className="mt-1 text-base"><TrendBadge trend={trend} long /></div>
+            <div className="mt-3">
+              <ProgressChart points={points} trend={trendLine} bestSeconds={pb != null ? pb / 1000 : null} />
+            </div>
+            <h3 className="mt-6 text-lg font-semibold">Celność w kolejnych tygodniach</h3>
+            <p className="text-sm text-muted">Procent przebiegów ze wszystkimi trafieniami w A</p>
+            <div className="mt-2"><AccuracyChart weeks={weeks} /></div>
             <details className="mt-3">
               <summary className="cursor-pointer text-base text-muted">Tabela wyników</summary>
               <table className="mt-2 w-full text-base tabular-nums">

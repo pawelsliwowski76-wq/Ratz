@@ -27,14 +27,32 @@ const MUTED = "#8a8a8a";
 const SURFACE = "#141414";
 const GRID = "#2a2a2a";
 const TEXT_MUTED = "#b5b5b5";
+const TREND = "#f2f2f2";
+
+export type TrendPoint = { x: number; seconds: number; day: string };
 
 const fmtS = (s: number) => s.toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const fmtDay = (ms: number) =>
   new Date(ms).toLocaleDateString("pl-PL", { day: "numeric", month: "numeric", timeZone: "UTC" });
 
-function TooltipBox({ active, payload }: { active?: boolean; payload?: { payload: ProgressPoint }[] }) {
+function TooltipBox({
+  active,
+  payload,
+}: {
+  active?: boolean;
+  payload?: { payload: ProgressPoint | TrendPoint }[];
+}) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
+  if (!("clean" in p)) {
+    return (
+      <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-base shadow-lg">
+        <p className="text-muted">{p.day}</p>
+        <p className="text-lg font-semibold">{fmtS(p.seconds)} s</p>
+        <p className="text-muted">średnia z ostatnich treningów</p>
+      </div>
+    );
+  }
   return (
     <div className="rounded-lg border border-line bg-surface-2 px-3 py-2 text-base shadow-lg">
       <p className="text-muted">{p.day}</p>
@@ -46,7 +64,16 @@ function TooltipBox({ active, payload }: { active?: boolean; payload?: { payload
   );
 }
 
-export function ProgressChart({ points, bestSeconds }: { points: ProgressPoint[]; bestSeconds: number | null }) {
+export function ProgressChart({
+  points,
+  trend,
+  bestSeconds,
+}: {
+  points: ProgressPoint[];
+  /** średnia krocząca z najlepszych czystych czasów kolejnych treningów */
+  trend: TrendPoint[];
+  bestSeconds: number | null;
+}) {
   const clean = points.filter((p) => p.clean);
   const other = points.filter((p) => !p.clean);
   return (
@@ -97,27 +124,45 @@ export function ProgressChart({ points, bestSeconds }: { points: ProgressPoint[]
               shape="circle"
               isAnimationActive={false}
             />
-            {/* Czyste: linia 2 px + pełne kropki z obwódką w kolorze tła */}
-            <Line
+            {/* Czyste: pełne kropki w akcencie z obwódką w kolorze tła */}
+            <Scatter
               data={clean}
               dataKey="seconds"
-              type="linear"
-              stroke={ACCENT}
+              fill={ACCENT}
+              stroke={SURFACE}
               strokeWidth={2}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              dot={{ r: 5, fill: ACCENT, stroke: SURFACE, strokeWidth: 2 }}
-              activeDot={{ r: 7, fill: ACCENT, stroke: SURFACE, strokeWidth: 2 }}
+              shape="circle"
               isAnimationActive={false}
             />
+            {/* Trend: średnia krocząca, linia 2 px */}
+            {trend.length >= 2 && (
+              <Line
+                data={trend}
+                dataKey="seconds"
+                type="monotone"
+                stroke={TREND}
+                strokeWidth={2}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                dot={false}
+                activeDot={{ r: 5, fill: TREND, stroke: SURFACE, strokeWidth: 2 }}
+                isAnimationActive={false}
+              />
+            )}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
       <figcaption className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted">
         <span className="flex items-center gap-2">
-          <svg width="22" height="12" aria-hidden><line x1="1" y1="6" x2="21" y2="6" stroke={ACCENT} strokeWidth="2" /><circle cx="11" cy="6" r="4" fill={ACCENT} /></svg>
+          <svg width="12" height="12" aria-hidden><circle cx="6" cy="6" r="5" fill={ACCENT} /></svg>
           Czyste przebiegi
         </span>
+        {trend.length >= 2 && (
+          <span className="flex items-center gap-2">
+            <svg width="22" height="12" aria-hidden><line x1="1" y1="6" x2="21" y2="6" stroke={TREND} strokeWidth="2" strokeLinecap="round" /></svg>
+            Trend (średnia z 3 treningów)
+          </span>
+        )}
         {other.length > 0 && (
           <span className="flex items-center gap-2">
             <svg width="12" height="12" aria-hidden><circle cx="6" cy="6" r="4" fill={SURFACE} stroke={MUTED} strokeWidth="2" /></svg>
