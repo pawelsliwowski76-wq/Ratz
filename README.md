@@ -23,6 +23,11 @@ Przy każdym starcie kontener wykonuje `prisma migrate deploy` i seed drilli (se
 - Rola i akceptacja są sprawdzane w bazie przy każdym żądaniu; reset hasła i blokada wylogowują wszystkie urządzenia.
 - 5 nieudanych logowań na dany e-mail blokuje go na 15 minut (licznik w pamięci, zeruje się przy restarcie).
 
+## Dane demo
+
+`docker compose exec app npx tsx prisma/seed-demo.ts` dodaje 4 strzelców demo (`@demo.local`, hasło `demo12345`) z losowymi wynikami;
+z `--usun` na końcu usuwa ich razem z wynikami. Twoje konto i drille zostają nietknięte.
+
 ## Praca deweloperska
 
 Na hoście nie ma Node — narzędzia uruchamiamy w obrazie `ratz-tools` (`docker build --target base -t ratz-tools .`).

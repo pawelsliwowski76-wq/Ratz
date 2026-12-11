@@ -4,9 +4,10 @@ import { Plus, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { formatDay, formatDistance, formatTime } from "@/lib/format";
-import { HOLSTER_LABELS, HOLSTERS, PLATFORM_LABELS, parsePlatforms } from "@/lib/labels";
+import { HOLSTER_LABELS, HOLSTERS, PLATFORM_LABELS, defaultStart, isReadyPosition, parsePlatforms } from "@/lib/labels";
 import { getLeaderboard } from "@/lib/stats";
 import type { Holster, Platform } from "@/generated/prisma/enums";
+import { StartNav } from "./start-nav";
 import { ProgressChart, type ProgressPoint } from "./progress-chart";
 
 export default async function DrillPage({ params, searchParams }: PageProps<"/drille/[slug]">) {
@@ -28,7 +29,7 @@ export default async function DrillPage({ params, searchParams }: PageProps<"/dr
     : last && platforms.includes(last.platform) ? last.platform : platforms[0];
   const holster: Holster = HOLSTERS.includes(sp.k as Holster)
     ? (sp.k as Holster)
-    : last?.holster ?? (platform === "RIFLE" ? "READY" : "OWB");
+    : last?.holster ?? defaultStart(platform);
   const cfgHref = (p: Platform, k: Holster) => `/drille/${drill.slug}?p=${p}&k=${k}`;
 
   const [mine, board] = await Promise.all([
@@ -72,19 +73,13 @@ export default async function DrillPage({ params, searchParams }: PageProps<"/dr
         {platforms.length > 1 && (
           <div className="flex flex-wrap gap-2">
             {platforms.map((p) => (
-              <Link key={p} href={cfgHref(p, p === "RIFLE" && holster !== "READY" ? "READY" : holster)} className={pill(p === platform)}>
+              <Link key={p} href={cfgHref(p, p === "RIFLE" && !isReadyPosition(holster) ? defaultStart(p) : holster)} className={pill(p === platform)}>
                 {PLATFORM_LABELS[p]}
               </Link>
             ))}
           </div>
         )}
-        <div className="flex flex-wrap gap-2">
-          {HOLSTERS.map((k) => (
-            <Link key={k} href={cfgHref(platform, k)} className={pill(k === holster)}>
-              {HOLSTER_LABELS[k]}
-            </Link>
-          ))}
-        </div>
+        <StartNav baseHref={`/drille/${drill.slug}?p=${platform}`} value={holster} />
       </section>
 
       <Link href={`/wyniki/nowy?drill=${drill.slug}&platform=${platform}&holster=${holster}`}

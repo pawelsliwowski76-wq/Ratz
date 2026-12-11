@@ -21,11 +21,20 @@ enum Platform {
   RIFLE_PISTOL  // Zestaw: Karabinek + Pistolet
 }
 
-/// Kabura / konfiguracja startowa
+/// Start przebiegu: kabura albo pozycja gotowości
 enum Holster {
-  OWB    // OWB / Pas
-  IWB    // IWB / Ukryta
-  READY  // Pozycja gotowości
+  // Kabury
+  OWB           // OWB / Pas
+  OWB_DROP      // OWB bojowa niska
+  IWB_APPENDIX  // IWB / Ukryta — appendix
+  IWB_HIP       // IWB / Ukryta — biodro
+  // Pozycje gotowości
+  HIGH_READY
+  LOW_READY
+  CONTACT_READY
+  COMPRESSED_READY
+  SUL
+  TEMPLE_INDEX
 }
 
 /// Jak interpretować czas główny wyniku

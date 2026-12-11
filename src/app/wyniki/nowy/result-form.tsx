@@ -3,7 +3,8 @@
 import { useActionState, useState } from "react";
 import { CircleCheck, CircleAlert } from "lucide-react";
 import { Field, FormAlert, SubmitButton, inputClass } from "@/components/form";
-import { HOLSTER_LABELS, HOLSTERS, PLATFORM_LABELS } from "@/lib/labels";
+import { HOLSTERS, PLATFORM_LABELS, defaultStart } from "@/lib/labels";
+import { StartPicker } from "@/components/start-picker";
 import type { Holster, Platform, TimeMode } from "@/generated/prisma/enums";
 import { saveResult } from "../actions";
 
@@ -30,7 +31,6 @@ export type ResultFormInitial = {
   distanceM: string;
 };
 
-const defaultHolster = (p: string): Holster => (p === "RIFLE" ? "READY" : "OWB");
 
 function ChoiceGroup<T extends string>({
   legend,
@@ -97,7 +97,10 @@ export function ResultForm({
 
   const [drillId, setDrillId] = useState(startDrill.id);
   const [platform, setPlatform] = useState(startPlatform);
-  const [holster, setHolster] = useState(v?.holster ?? (initial.holster || defaultHolster(startPlatform)));
+  const pickStart = (h: string | undefined) => (HOLSTERS.includes(h as Holster) ? (h as Holster) : undefined);
+  const [holster, setHolster] = useState<Holster>(
+    pickStart(v?.holster) ?? pickStart(initial.holster) ?? defaultStart(startPlatform),
+  );
   const [shots, setShots] = useState(v?.shots ?? String(startDrill.defaultShots));
   const [alphaHits, setAlphaHits] = useState(v?.alphaHits ?? "");
 
@@ -111,7 +114,7 @@ export function ResultForm({
     setAlphaHits("");
     if (!d.platforms.includes(platform as Platform)) {
       setPlatform(d.platforms[0]);
-      setHolster(defaultHolster(d.platforms[0]));
+      setHolster(defaultStart(d.platforms[0]));
     }
   }
 
@@ -159,7 +162,7 @@ export function ResultForm({
           legend="Platforma"
           name="platform"
           value={platform}
-          onChange={(p) => { setPlatform(p); setHolster(defaultHolster(p)); }}
+          onChange={(p) => { setPlatform(p); setHolster(defaultStart(p)); }}
           options={drill.platforms.map((p) => ({ value: p, label: PLATFORM_LABELS[p] }))}
           error={fe.platform}
         />
@@ -170,14 +173,7 @@ export function ResultForm({
         </>
       )}
 
-      <ChoiceGroup
-        legend="Kabura / start"
-        name="holster"
-        value={holster}
-        onChange={setHolster}
-        options={HOLSTERS.map((h) => ({ value: h, label: HOLSTER_LABELS[h] }))}
-        error={fe.holster}
-      />
+      <StartPicker name="holster" value={holster} onChange={setHolster} error={fe.holster} />
 
       {drill.distanceMaxM != null && (
         <Field label={`Dystans (m, ${drill.distanceLabel})`} name="distanceM" error={fe.distanceM}>
