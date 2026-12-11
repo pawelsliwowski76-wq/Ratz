@@ -10,7 +10,7 @@ import {
 import type { Holster } from "@/generated/prisma/enums";
 
 /**
- * Wybór startu przebiegu: kabura (przyciski) albo pozycja gotowości (lista rozwijana).
+ * Wybór startu przebiegu: kabura albo pozycja gotowości, każda z listy rozwijanej.
  * Gdy podano `name`, wartość idzie w formularzu jako ukryte pole.
  */
 export function StartPicker({
@@ -44,28 +44,16 @@ export function StartPicker({
           Pozycja gotowości
         </button>
       </div>
-      {ready ? (
-        <select
-          aria-label="Pozycja gotowości"
-          value={value}
-          onChange={(e) => onChange(e.target.value as Holster)}
-          className={inputClass}
-        >
-          {READY_POSITIONS.map((h) => (
-            <option key={h} value={h}>{HOLSTER_LABELS[h]}</option>
-          ))}
-        </select>
-      ) : (
-        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Kabura">
-          {HOLSTER_TYPES.map((h) => (
-            <button key={h} type="button" role="radio" aria-checked={value === h}
-              className={`${pill(value === h)} justify-center text-base`}
-              onClick={() => onChange(h)}>
-              {HOLSTER_LABELS[h]}
-            </button>
-          ))}
-        </div>
-      )}
+      <select
+        aria-label={ready ? "Pozycja gotowości" : "Kabura"}
+        value={value}
+        onChange={(e) => onChange(e.target.value as Holster)}
+        className={inputClass}
+      >
+        {(ready ? READY_POSITIONS : HOLSTER_TYPES).map((h) => (
+          <option key={h} value={h}>{HOLSTER_LABELS[h]}</option>
+        ))}
+      </select>
       {error && <p className="text-base text-danger" role="alert">{error}</p>}
     </fieldset>
   );

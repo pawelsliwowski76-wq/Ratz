@@ -19,7 +19,7 @@ export const HOLSTER_LABELS: Record<Holster, string> = {
   TEMPLE_INDEX: "Temple index",
 };
 
-/** Kabury — wybierane przyciskami */
+/** Kabury — lista rozwijana */
 export const HOLSTER_TYPES: Holster[] = ["OWB", "OWB_DROP", "IWB_APPENDIX", "IWB_HIP"];
 /** Pozycje gotowości — wybierane z listy rozwijanej */
 export const READY_POSITIONS: Holster[] = [
