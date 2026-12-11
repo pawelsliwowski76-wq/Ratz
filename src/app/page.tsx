@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Crosshair, Ruler, Target } from "lucide-react";
+import Link from "next/link";
+import { Crosshair, ListChecks, Plus, Ruler, Target } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
 import { formatDistance } from "@/lib/format";
@@ -16,6 +17,16 @@ export default function Home() {
           <p className="text-muted text-base">Baza ćwiczeń</p>
         </div>
       </header>
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <Link href="/wyniki/nowy"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-lg font-semibold text-accent-fg">
+          <Plus className="size-6" aria-hidden /> Dodaj wynik
+        </Link>
+        <Link href="/wyniki"
+          className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-lg font-semibold">
+          <ListChecks className="size-6 text-accent" aria-hidden /> Moje wyniki
+        </Link>
+      </div>
       <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
         <DrillList />
       </Suspense>
@@ -49,6 +60,10 @@ async function DrillList() {
             </span>
           </p>
           <p className="mt-2 text-base"><span className="text-accent">Cel:</span> {d.goal}</p>
+          <Link href={`/wyniki/nowy?drill=${d.slug}`}
+            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-surface-2 px-3 text-base">
+            <Plus className="size-5 text-accent" aria-hidden /> Dodaj wynik
+          </Link>
         </li>
       ))}
     </ul>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Crosshair, LogOut, Shield, UserRound } from "lucide-react";
+import { Crosshair, ListChecks, LogOut, Shield, UserRound } from "lucide-react";
 import { getCurrentUser } from "@/lib/dal";
 import { logout } from "@/app/(auth)/actions";
 
@@ -15,6 +15,12 @@ export async function AppHeader() {
           <Crosshair className="size-6 text-accent" aria-hidden />
           <span>RATZ</span>
         </Link>
+        {user.isApproved && (
+          <Link href="/wyniki" className={linkClass}>
+            <ListChecks className="size-5 text-accent" aria-hidden />
+            <span className="max-sm:sr-only">Wyniki</span>
+          </Link>
+        )}
         {user.isApproved && user.role === "ADMIN" && (
           <Link href="/admin" className={linkClass}>
             <Shield className="size-5 text-accent" aria-hidden />

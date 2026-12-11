@@ -10,3 +10,21 @@ export function parseDecimal(raw: FormDataEntryValue | null): number | null {
   if (s === "") return null;
   return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : NaN;
 }
+
+/** Strefa czasowa strzelnicy — "dziś" liczymy po polsku, nie wg UTC kontenera. */
+export const APP_TZ = "Europe/Warsaw";
+
+/** Dzisiejsza data w strefie aplikacji jako "RRRR-MM-DD". */
+export function todayIso(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: APP_TZ }).format(new Date());
+}
+
+/** Data treningu (północ UTC danego dnia) → "11.12.2026". */
+export function formatDay(d: Date): string {
+  return d.toLocaleDateString("pl-PL", { timeZone: "UTC" });
+}
+
+/** Czas w ms → "2,45 s". */
+export function formatTime(ms: number): string {
+  return `${(ms / 1000).toLocaleString("pl-PL", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} s`;
+}

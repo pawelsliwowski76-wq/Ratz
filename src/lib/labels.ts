@@ -18,6 +18,7 @@ export const TIME_MODE_LABELS: Record<TimeMode, string> = {
 };
 
 export const PLATFORMS = Object.keys(PLATFORM_LABELS) as Platform[];
+export const HOLSTERS = Object.keys(HOLSTER_LABELS) as Holster[];
 export const TIME_MODES = Object.keys(TIME_MODE_LABELS) as TimeMode[];
 
 export function parsePlatforms(csv: string): Platform[] {
