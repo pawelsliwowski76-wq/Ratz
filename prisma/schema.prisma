@@ -1,0 +1,109 @@
+// RATZ Shooting Center — schemat bazy (SQLite)
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+/// Platforma / broń użyta w przebiegu
+enum Platform {
+  PISTOL        // Pistolet
+  RIFLE         // Karabinek
+  RIFLE_PISTOL  // Zestaw: Karabinek + Pistolet
+}
+
+/// Kabura / konfiguracja startowa
+enum Holster {
+  OWB    // OWB / Pas
+  IWB    // IWB / Ukryta
+  READY  // Pozycja gotowości
+}
+
+/// Jak interpretować czas główny wyniku
+enum TimeMode {
+  TOTAL        // czas całego przebiegu
+  AVG_PER_REP  // średni czas jednego powtórzenia z serii
+}
+
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  passwordHash   String
+  displayName    String
+  role           Role     @default(USER)
+  isApproved     Boolean  @default(false)
+  /// Podbijane przy resecie hasła / zmianie roli — unieważnia stare sesje
+  sessionVersion Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  results Result[]
+  drillsCreated Drill[] @relation("DrillCreatedBy")
+}
+
+model Drill {
+  id          String   @id @default(cuid())
+  /// Stały identyfikator — po nim seed rozpoznaje istniejące drille
+  slug        String   @unique
+  name        String
+  description String
+  goal        String
+  distanceMinM Float
+  distanceMaxM Float?
+  /// Domyślna liczba strzałów (łącznie dla całej serii)
+  defaultShots Int
+  /// Liczba powtórzeń w serii (1 = pojedynczy przebieg)
+  reps        Int      @default(1)
+  timeMode    TimeMode @default(TOTAL)
+  /// Etykieta opcjonalnego czasu dodatkowego (np. "Dobycie", "Przejście"); null = pole ukryte
+  splitLabel  String?
+  /// Dozwolone platformy, rozdzielone przecinkami, np. "PISTOL,RIFLE"
+  allowedPlatforms String @default("PISTOL")
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  createdById String?
+  createdBy   User?    @relation("DrillCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  results Result[]
+}
+
+model Result {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  drillId   String
+  drill     Drill    @relation(fields: [drillId], references: [id], onDelete: Restrict)
+
+  /// Dzień treningu
+  trainedOn DateTime
+  platform  Platform
+  holster   Holster
+  /// Czas główny w milisekundach (znaczenie wg drill.timeMode)
+  mainTimeMs  Int
+  /// Czas dodatkowy w ms (dobycie / przejście — wg drill.splitLabel)
+  splitTimeMs Int?
+  shots     Int
+  alphaHits Int
+  /// alphaHits == shots — tylko takie wyniki trafiają do rankingu i PB
+  isClean   Boolean
+  ammoUsed  Int?
+  /// Faktyczny dystans, gdy drill ma zakres (np. 5–7 m)
+  distanceM Float?
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([drillId, platform, holster, isClean, mainTimeMs])
+  @@index([userId, drillId, trainedOn])
+  @@index([createdAt])
+}

@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+/* Ciemny motyw o wysokim kontraście — czytelny w słońcu na strzelnicy */
+@theme {
+  --color-bg: #000000;
+  --color-surface: #141414;
+  --color-surface-2: #1f1f1f;
+  --color-line: #3a3a3a;
+  --color-fg: #ffffff;
+  --color-muted: #b5b5b5;
+  --color-accent: #ffb000;
+  --color-accent-fg: #000000;
+  --color-ok: #3ddc84;
+  --color-danger: #ff5c5c;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}

@@ -1,0 +1,18 @@
+name: ratz-shooting-center
+
+services:
+  app:
+    build: .
+    image: ratz-shooting-center:latest
+    restart: unless-stopped
+    ports:
+      - "8001:3000"
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/data/ratz.db
+      AUTH_TRUST_HOST: "true"
+    volumes:
+      - ratz-data:/data
+
+volumes:
+  ratz-data:
