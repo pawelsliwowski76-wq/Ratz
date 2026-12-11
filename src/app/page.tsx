@@ -1,71 +1,129 @@
-import { Suspense } from "react";
-import { connection } from "next/server";
 import Link from "next/link";
-import { Crosshair, ListChecks, Plus, Ruler, Target } from "lucide-react";
+import { ChevronRight, CircleCheck, ListChecks, Plus, Trophy } from "lucide-react";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/dal";
-import { formatDistance } from "@/lib/format";
+import { formatDay, formatDistance, formatTime } from "@/lib/format";
+import { HOLSTER_LABELS, PLATFORM_LABELS } from "@/lib/labels";
+import { getPersonalBests, getUserSummary } from "@/lib/stats";
 
-// Na razie: lista drilli dla zalogowanych. Docelowy dashboard powstanie w etapie 4.
-export default function Home() {
+export default async function Dashboard() {
+  const me = await requireUser();
+  const [summary, pbs, recent, drills] = await Promise.all([
+    getUserSummary(me.id),
+    getPersonalBests(me.id),
+    db.result.findMany({
+      where: { userId: me.id },
+      orderBy: [{ trainedOn: "desc" }, { createdAt: "desc" }],
+      take: 5,
+      include: { drill: { select: { name: true, slug: true } } },
+    }),
+    db.drill.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } }),
+  ]);
+  const cleanPct = summary.results ? Math.round((summary.clean / summary.results) * 100) : 0;
+
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
-      <header className="mb-6 flex items-center gap-3">
-        <Crosshair className="size-9 text-accent" aria-hidden />
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">RATZ Shooting Center</h1>
-          <p className="text-muted text-base">Baza ćwiczeń</p>
-        </div>
-      </header>
-      <div className="mb-6 grid grid-cols-2 gap-3">
+      <h1 className="text-2xl font-bold">Cześć, {me.displayName}</h1>
+      <p className="text-base text-muted">
+        {summary.lastTrainedOn ? `Ostatni trening: ${formatDay(summary.lastTrainedOn)}` : "Nie masz jeszcze wyników — zacznij od dodania przebiegu."}
+      </p>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
         <Link href="/wyniki/nowy"
           className="flex min-h-14 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-lg font-semibold text-accent-fg">
           <Plus className="size-6" aria-hidden /> Dodaj wynik
         </Link>
-        <Link href="/wyniki"
+        <Link href="/ranking"
           className="flex min-h-14 items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 text-lg font-semibold">
-          <ListChecks className="size-6 text-accent" aria-hidden /> Moje wyniki
+          <Trophy className="size-6 text-accent" aria-hidden /> Ranking
         </Link>
       </div>
-      <Suspense fallback={<p className="text-muted">Ładowanie…</p>}>
-        <DrillList />
-      </Suspense>
+
+      {summary.results > 0 && (
+        <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ["Przebiegi", summary.results.toLocaleString("pl-PL")],
+            ["Czyste", `${cleanPct}%`],
+            ["Dni treningowe", summary.trainingDays.toLocaleString("pl-PL")],
+            ["Amunicja", summary.ammo.toLocaleString("pl-PL")],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-xl border border-line bg-surface p-3">
+              <dt className="text-sm text-muted">{label}</dt>
+              <dd className="text-2xl font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      {pbs.length > 0 && (
+        <section className="mt-8">
+          <h2 className="text-xl font-semibold">Twoje rekordy</h2>
+          <p className="text-sm text-muted">Najlepszy czysty przebieg w każdej konfiguracji</p>
+          <ul className="mt-3 flex flex-col gap-2">
+            {pbs.map((pb) => (
+              <li key={`${pb.drillId}-${pb.platform}-${pb.holster}`}>
+                <Link href={`/drille/${pb.drillSlug}?p=${pb.platform}&k=${pb.holster}`}
+                  className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-lg font-semibold">{pb.drillName}</p>
+                    <p className="text-sm text-muted">{PLATFORM_LABELS[pb.platform]} · {HOLSTER_LABELS[pb.holster]}</p>
+                  </div>
+                  <span className="text-right text-xl font-bold tabular-nums">
+                    {formatTime(pb.timeMs)}
+                    {pb.avgPerRep && <span className="block text-sm font-normal text-muted">średnio</span>}
+                  </span>
+                  <ChevronRight className="size-5 text-muted" aria-hidden />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {recent.length > 0 && (
+        <section className="mt-8">
+          <div className="flex items-baseline justify-between">
+            <h2 className="text-xl font-semibold">Ostatnie wyniki</h2>
+            <Link href="/wyniki" className="flex items-center gap-1 text-base text-accent">
+              <ListChecks className="size-5" aria-hidden /> Wszystkie
+            </Link>
+          </div>
+          <ul className="mt-3 flex flex-col gap-2">
+            {recent.map((r) => (
+              <li key={r.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-base font-semibold">{r.drill.name}</p>
+                  <p className="text-sm text-muted">{formatDay(r.trainedOn)} · {PLATFORM_LABELS[r.platform]}</p>
+                </div>
+                <span className={`flex items-center gap-1 text-base ${r.isClean ? "text-ok" : "text-muted"}`}>
+                  {r.isClean && <CircleCheck className="size-4" aria-hidden />}
+                  {r.alphaHits}/{r.shots}
+                </span>
+                <span className="text-lg font-bold tabular-nums">{formatTime(r.mainTimeMs)}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="mt-8">
+        <h2 className="text-xl font-semibold">Drille</h2>
+        <ul className="mt-3 flex flex-col gap-2">
+          {drills.map((d) => (
+            <li key={d.id}>
+              <Link href={`/drille/${d.slug}`} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-lg font-semibold">{d.name}</p>
+                  <p className="text-sm text-muted">
+                    {formatDistance(d.distanceMinM, d.distanceMaxM)} · {d.defaultShots} strz. · {d.goal}
+                  </p>
+                </div>
+                <ChevronRight className="size-5 text-muted" aria-hidden />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
-  );
-}
-
-async function DrillList() {
-  await connection();
-  await requireUser();
-  const drills = await db.drill.findMany({
-    where: { isActive: true },
-    orderBy: { sortOrder: "asc" },
-  });
-
-  return (
-    <ul className="flex flex-col gap-3">
-      {drills.map((d) => (
-        <li key={d.id} className="rounded-xl border border-line bg-surface p-4">
-          <h2 className="text-xl font-semibold">{d.name}</h2>
-          <p className="mt-1 text-muted text-base">{d.description}</p>
-          <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-base">
-            <span className="flex items-center gap-1">
-              <Ruler className="size-4 text-accent" aria-hidden />
-              {formatDistance(d.distanceMinM, d.distanceMaxM)}
-            </span>
-            <span className="flex items-center gap-1">
-              <Target className="size-4 text-accent" aria-hidden />
-              {d.defaultShots} strz.
-              {d.timeMode === "AVG_PER_REP" ? ` · ${d.reps} powt. (średnia)` : ""}
-            </span>
-          </p>
-          <p className="mt-2 text-base"><span className="text-accent">Cel:</span> {d.goal}</p>
-          <Link href={`/wyniki/nowy?drill=${d.slug}`}
-            className="mt-3 inline-flex min-h-11 items-center gap-1 rounded-lg border border-line bg-surface-2 px-3 text-base">
-            <Plus className="size-5 text-accent" aria-hidden /> Dodaj wynik
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }
