@@ -2,9 +2,10 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { Crosshair, Ruler, Target } from "lucide-react";
 import { db } from "@/lib/db";
+import { requireUser } from "@/lib/dal";
 import { formatDistance } from "@/lib/format";
 
-// Etap 1: podgląd bazy drilli. Docelowy dashboard powstanie w etapie 4.
+// Na razie: lista drilli dla zalogowanych. Docelowy dashboard powstanie w etapie 4.
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-6">
@@ -24,6 +25,7 @@ export default function Home() {
 
 async function DrillList() {
   await connection();
+  await requireUser();
   const drills = await db.drill.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },

@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { AppHeader } from "@/components/app-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +18,13 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pl" className="h-full antialiased">
-      <body className="min-h-full flex flex-col text-lg">{children}</body>
+      <body className="min-h-full flex flex-col text-lg">
+        {/* Sesja jest czytana przy żądaniu, więc wszystko poniżej streamuje się za Suspense */}
+        <Suspense>
+          <AppHeader />
+        </Suspense>
+        <Suspense fallback={<p className="p-6 text-muted">Ładowanie…</p>}>{children}</Suspense>
+      </body>
     </html>
   );
 }
