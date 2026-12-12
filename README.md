@@ -2,7 +2,41 @@
 
 Self-hosted PWA do śledzenia postępów w strzelectwie taktycznym (zamknięta grupa).
 
-Stack: Next.js 16 (App Router) · TypeScript · Tailwind 4 · Prisma 7 + SQLite · Auth.js v5 · Recharts · Lucide.
+## Technologie
+
+**Frontend i framework**
+- Next.js 16 (App Router, server components, server actions)
+- React 19
+- TypeScript 5
+- Tailwind CSS 4
+- Recharts 3 — wykresy postępów (średnia krocząca, celność tygodniowa)
+- lucide-react — ikony
+- Font Cinzel (motto na stronie głównej)
+
+**Backend i dane**
+- Prisma 7 (ORM) z adapterem better-sqlite3
+- SQLite — baza w jednym pliku, w wolumenie Dockera
+- Zod 4 — walidacja formularzy (np. czas „2,45” i „2.45”)
+- tsx — uruchamianie skryptów seed (drille, dane demo)
+
+**Autoryzacja i bezpieczeństwo**
+- Auth.js v5 (next-auth) — logowanie e-mail + hasło (credentials)
+- bcryptjs — hashowanie haseł
+- Rola i akceptacja konta sprawdzane w bazie przy każdym żądaniu (nie z JWT)
+
+**PWA**
+- Web App Manifest + ikony
+- Własny service worker (`public/sw.js`) — cache tylko plików statycznych, HTML nigdy; `offline.html` przy braku sieci
+
+**Infrastruktura**
+- Docker (obraz `node:22-bookworm-slim`) + Docker Compose
+- Cloudflare Tunnel (`cloudflared`, profil `tunnel`) — HTTPS pod https://ratz.com.pl, DNS w Cloudflare
+- Port 8001 wystawiony tylko na 127.0.0.1
+- Git + GitHub (prywatne repo)
+
+**Narzędzia deweloperskie**
+- ESLint 10 + eslint-config-next
+- Playwright (Python, w Dockerze) — testy E2E na tymczasowym kontenerze (port 8002, baza w tmpfs)
 
 ## Uruchomienie
 
