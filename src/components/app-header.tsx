@@ -1,5 +1,6 @@
+import Image from "next/image";
 import Link from "next/link";
-import { Crosshair, ListChecks, LogOut, Shield, Trophy, UserRound } from "lucide-react";
+import { ListChecks, LogOut, Shield, Trophy, UserRound } from "lucide-react";
 import { getCurrentUser } from "@/lib/dal";
 import { logout } from "@/app/(auth)/actions";
 
@@ -12,7 +13,7 @@ export async function AppHeader() {
     <header className="border-b border-line bg-surface">
       <nav className="mx-auto flex w-full max-w-3xl items-center gap-1 px-3 py-1">
         <Link href="/" className="mr-auto flex min-h-11 items-center gap-2 font-bold">
-          <Crosshair className="size-6 text-accent" aria-hidden />
+          <Image src="/logo.png" alt="" width={36} height={36} preload className="size-9" />
           <span>RATZ</span>
         </Link>
         {user.isApproved && (
