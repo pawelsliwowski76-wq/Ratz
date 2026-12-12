@@ -1,3 +1,4 @@
+import { InstallApp } from "@/components/pwa";
 import { requireSignedIn } from "@/lib/dal";
 import { ChangePasswordForm } from "./change-password-form";
 
@@ -28,6 +29,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/konto">)
         </p>
       )}
       <ChangePasswordForm />
+      <InstallApp />
     </main>
   );
 }
