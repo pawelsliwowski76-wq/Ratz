@@ -35,6 +35,27 @@ const fmtS = (s: number) => s.toLocaleString("pl-PL", { minimumFractionDigits: 2
 const fmtDay = (ms: number) =>
   new Date(ms).toLocaleDateString("pl-PL", { day: "numeric", month: "numeric", timeZone: "UTC" });
 
+/**
+ * Zakres osi Y dopasowany do wyników (a nie od zera), żeby postęp rzędu dziesiątych sekundy
+ * był widoczny. Margines nad i pod danymi, „okrągła” podziałka, dół nigdy poniżej 0.
+ */
+export function yScale(values: number[]): { domain: [number, number]; ticks: number[] } {
+  if (values.length === 0) return { domain: [0, 1], ticks: [0, 0.25, 0.5, 0.75, 1] };
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const pad = Math.max((hi - lo) * 0.15, hi * 0.05, 0.1);
+  const rawMin = Math.max(0, lo - pad);
+  const rawMax = hi + pad;
+  const target = (rawMax - rawMin) / 4;
+  const steps = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10, 15, 30, 60, 120];
+  const step = steps.find((st) => st >= target) ?? Math.ceil(target / 60) * 60;
+  const min = Math.floor(rawMin / step) * step;
+  const max = Math.ceil(rawMax / step) * step;
+  const ticks: number[] = [];
+  for (let t = min; t <= max + step / 2; t += step) ticks.push(Math.round(t * 1000) / 1000);
+  return { domain: [ticks[0], ticks[ticks.length - 1]], ticks };
+}
+
 function TooltipBox({
   active,
   payload,
@@ -76,6 +97,11 @@ export function ProgressChart({
 }) {
   const clean = points.filter((p) => p.clean);
   const other = points.filter((p) => !p.clean);
+  const y = yScale([
+    ...points.map((p) => p.seconds),
+    ...trend.map((t) => t.seconds),
+    ...(bestSeconds != null ? [bestSeconds] : []),
+  ]);
   return (
     <figure>
       <div className="h-64 w-full" role="img" aria-label="Wykres czasów w kolejnych przebiegach; niżej znaczy szybciej">
@@ -96,7 +122,9 @@ export function ProgressChart({
             <YAxis
               dataKey="seconds"
               type="number"
-              domain={[0, "auto"]}
+              domain={y.domain}
+              ticks={y.ticks}
+              allowDataOverflow={false}
               tickFormatter={(v: number) => fmtS(v)}
               stroke={GRID}
               tick={{ fill: TEXT_MUTED, fontSize: 13 }}
