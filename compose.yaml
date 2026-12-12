@@ -6,7 +6,8 @@ services:
     image: ratz-shooting-center:latest
     restart: unless-stopped
     ports:
-      - "8001:3000"
+      # tylko lokalnie — z zewnątrz aplikacja jest dostępna wyłącznie przez Cloudflare Tunnel
+      - "127.0.0.1:8001:3000"
     env_file: .env
     environment:
       DATABASE_URL: file:/data/ratz.db
